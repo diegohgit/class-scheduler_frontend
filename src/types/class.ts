@@ -13,7 +13,9 @@ export interface Class {
   ends       : string;
   color      : string;
   days       : Day[];
-  delete_id  : number|null;
+  class_notes      ?: string|null;
+  class_notes_date ?: string|null;
+  delete_id ?: number|null;
 }
 
 //Export utility types for create or update.

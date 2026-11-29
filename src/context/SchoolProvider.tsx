@@ -1,31 +1,36 @@
-import { createContext, useState, useEffect } from "react"
+import { createContext, useState, useEffect, ReactNode } from "react"
 import { useBlocker } from "react-router-dom";
 import dayjs from "dayjs";
 import duration from "dayjs/plugin/duration";
+import { Class as ClassType, Day } from "../types/class";
+import { SchoolContextType } from "../types/SchoolContextType";
+import { Student, SelectedStudentType, StudentsList } from "../types/student";
+import { TimeType } from "../types/timeType";
+import { ChapterType } from "../types/contentType";
+import { SectionType } from "../types/contentType";
 
 
+const SchoolContext = createContext<SchoolContextType|null>(null);
 
-const SchoolContext = createContext();
-
-const SchoolProvider = ({children}) => {
+const SchoolProvider = ({ children }: { children: ReactNode }) => {
 
 
 
   //Get version to know if the current app version is production.
   const version = import.meta.env.VITE_BASE_PATH;
-  const [isProduction, setIsProduction] = useState(version === "/class-scheduler/")
+  const isProduction = version === "/class-scheduler/";
 
 
 
   //States to store student, day and time selected to schedule a class.
-  const [ selStudent, setSelStudent ] 	= useState([]);
-  const [ selDay, setSelDay ] = useState([]);
-  const [ time, setTime]      = useState([]);
+  const [ selStudent, setSelStudent ] = useState<SelectedStudentType | null>(null);
+  const [ selDay, setSelDay ] = useState<Day|null>(null);
+  const [ time, setTime]      = useState<TimeType|null>(null);
 
 
 
   //State to show/hide the modal.
-  const [ modal, setModal ] = useState(null);
+  const [ modal, setModal ] = useState(false);
 
   //Function to show/hide the modal.
   const handleClickModal = () => {
@@ -35,19 +40,19 @@ const SchoolProvider = ({children}) => {
 
 
   //State to store the class to be shown in the modal.
-  const [ classModal, setClassModal ] = useState([]);
+  const [ classModal, setClassModal ] = useState<ClassType | null>(null);
   //Function to set the class to be shown in the modal.
-  const handleClassModal = (classModal) => {
+  const handleClassModal = (classModal:ClassType) => {
 
     if(!classModal){
-      setClassModal([]);
-      setSelStudent([]);
+      setClassModal(null);
+      setSelStudent(null);
       return;
     }
 
     setClassModal(classModal);
 
-     setSelStudent({id   : classModal.student_id,
+    setSelStudent({ id   : classModal.student_id,
                     name : classModal.first_name +" "+ (classModal.last_name ?? ""),
                     class_notes      : classModal.class_notes,
                     class_notes_date : classModal.class_notes_date,});
@@ -58,10 +63,10 @@ const SchoolProvider = ({children}) => {
   //Expand/hide class notes in ModalClass
   const [expanded, setExpanded] = useState(false);
 
-
-
   //Function to set the time parameters to be displayed on the modal.
-  const handleSetTime = ({day, currentTime, finalSpaceMin, matchData}) => {
+  const handleSetTime: SchoolContextType['handleSetTime'] = (
+    { day, currentTime, finalSpaceMin, matchData,}) => 
+  {
 
     setSelDay(day);
 
@@ -81,10 +86,10 @@ const SchoolProvider = ({children}) => {
       const ends = finalSpaceMin ? formatCurrHr + ':' +finalSpaceMin 
                                  : formatNextHr + ':00';
 
-      setTime({"starts":currentTime, "ends": ends});
+      setTime({'starts':currentTime, "ends": ends});
     }else{
 
-      setTime({"starts":matchData.starts, "ends": matchData.ends});
+      setTime({'starts':matchData.starts, "ends": matchData.ends});
     }
   }
 
@@ -95,7 +100,7 @@ const SchoolProvider = ({children}) => {
 
   //Function to calculate the duration of a class.
   dayjs.extend(duration);
-  const getDuration = (time) => {
+  const getDuration = (time:TimeType) => {
     //To calculate duration dayjs() requires any date 
     //in order to work with a "yyyy-mm-dd 00:00" format.
     const baseDate = "2026-01-01";
@@ -116,7 +121,7 @@ const SchoolProvider = ({children}) => {
 
 
   //Get time in a '24Hr 50min' format.
-  const getFormatedDuration = (time) => {
+  const getFormatedDuration = (time:TimeType) => {
 
     const diff = getDuration(time);
 
@@ -128,7 +133,8 @@ const SchoolProvider = ({children}) => {
 
   //Calculate class duration
   useEffect(() => {
-    getFormatedDuration(time);
+
+    if(time) getFormatedDuration(time);
   }, [time])
 
 
@@ -153,7 +159,7 @@ const SchoolProvider = ({children}) => {
 
   //Custom hook to warn user of unsaved changes 
   //when trying to navigate to a different route.
-  const useChangesProtection = (isDirty) => {
+  const useChangesProtection = (isDirty:boolean) => {
     const blocker = useBlocker(isDirty)
 
     // Warn user of unsaved changes when trying 
@@ -178,14 +184,14 @@ const SchoolProvider = ({children}) => {
     // Warn user of unsaved changes when trying to close the tab or browser
     //it also works when trying to refresh the page
     useEffect(() => {
-      const handler = (e) => {
+      const handler = (e: BeforeUnloadEvent) => {
         if (!isDirty) return;
 
         //Stop the unload process
         e.preventDefault();
 
         //Chrome requires returnValue to be set
-        e.returnValue = "";
+        //e.returnValue = "";
       };
 
       window.addEventListener("beforeunload", handler);
@@ -196,25 +202,27 @@ const SchoolProvider = ({children}) => {
 
 
   //Function to filter by students name or level
-  const filterStudents = (records, inpValue) => {
+  const filterStudents: SchoolContextType['filterStudents'] = 
+          ({records, inpValue}):StudentsList[]|null => {
 
-    if(inpValue.length > 1){ 
+    if(inpValue.length > 1){
       const studentsName = inpValue.toLowerCase();
 
       const filteredRecords = records.filter(student => { 
         return student?.first_name?.toLowerCase().includes(studentsName) 
                || student?.last_name?.toLowerCase().includes(studentsName)  
-               || student?.level?.toLowerCase().includes(studentsName);
+               || student?.level?.name?.toLowerCase().includes(studentsName);
       })
-      return filteredRecords;
+      return filteredRecords.length > 0 ? filteredRecords : null;
     }
+    return null;
   }
 
 
 
   //States and handler to show/hide modal chapter.
-  const [modalChapter, setModalChapter] = useState(0);
-  const [ selChapter, setSelChapter ]   = useState([]);
+  const [modalChapter, setModalChapter] = useState(false);
+  const [ selChapter, setSelChapter ]   = useState<ChapterType|null>(null);
 
   const handleModalChapter = () => {
     setModalChapter(!modalChapter);
@@ -223,17 +231,19 @@ const SchoolProvider = ({children}) => {
 
 
   //Order alphabetically considering numbers too.
-  const alphabetical = (a, b) => a.name
-                                .localeCompare(b.name,
-                                              undefined,
-                                              {numeric: true,
+  // T can be any type, but it MUST have a property called name,
+  // and that property must be a string.
+  const alphabetical:SchoolContextType['alphabetical'] = (a, b):number => 
+                      a.name.localeCompare( b.name,
+                                            undefined,
+                                            { numeric: true,
                                               sensitivity: "base"}
                                             );
 
 
 
   //states to handle configuration's modal.
-  const [modalConfiguration, setModalConfiguration] = useState(0);
+  const [modalConfiguration, setModalConfiguration] = useState(false);
 
   const handleModalConfiguration = () => {
     setModalConfiguration(!modalConfiguration);
@@ -242,8 +252,8 @@ const SchoolProvider = ({children}) => {
 
 
   //states to handle section's modal.
-  const [modalSection, setModalSection] = useState(0);
-  const [ selSection, setSelSection ]   = useState([]);
+  const [modalSection, setModalSection] = useState(false);
+  const [ selSection, setSelSection ]   = useState<SectionType|null>(null);
 
   const handleModalSection = () => {
     setModalSection(!modalSection);
@@ -252,7 +262,7 @@ const SchoolProvider = ({children}) => {
 
 
   //Validate strings
-  const validString = (text) => {
+  const validString = (text:string) => {
     if(text){
       const spacesFree = text.trim();
 
@@ -265,7 +275,7 @@ const SchoolProvider = ({children}) => {
 
 
   //Calculate when was the last class notes entry.
-  const getFormattedDate = (date) => {
+  const getFormattedDate = (date:string):string => {
 
     const entryDate = dayjs(date);
     const today = dayjs();
@@ -275,7 +285,9 @@ const SchoolProvider = ({children}) => {
 
     if(days === 0) return "Today";
     if(days === 1) return "Yesterday";
-    if(days >= 2)  return dayjs(date).format("DD/MMM/YYYY");
+
+    //If theres more than 1 day it will return the date;
+    return entryDate.format("DD/MMM/YYYY");
   }
 
 
