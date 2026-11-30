@@ -1,9 +1,10 @@
-import { Day, Class as TypeClass } from '../types/class.ts'
+import { Class as TypeClass } from '../types/class'
+import { DayType } from '../types/timeType.js';
 
 interface Props{ onClick : ()=>void;
                   minute : string;
                   hour   : string;
-                  day    : Day;
+                  day    : DayType;
                   match  : TypeClass|null;
                   ref    : React.Ref<HTMLDivElement>;
                   spaceHeight : string;
