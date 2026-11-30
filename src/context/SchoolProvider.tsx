@@ -2,10 +2,10 @@ import { createContext, useState, useEffect, ReactNode } from "react"
 import { useBlocker } from "react-router-dom";
 import dayjs from "dayjs";
 import duration from "dayjs/plugin/duration";
-import { Class as ClassType, Day } from "../types/class";
+import { Class as ClassType } from "../types/class";
 import { SchoolContextType } from "../types/SchoolContextType";
 import { Student, SelectedStudentType, StudentsList } from "../types/student";
-import { TimeType } from "../types/timeType";
+import { TimeType, DayType } from "../types/timeType";
 import { ChapterType } from "../types/contentType";
 import { SectionType } from "../types/contentType";
 
@@ -24,7 +24,7 @@ const SchoolProvider = ({ children }: { children: ReactNode }) => {
 
   //States to store student, day and time selected to schedule a class.
   const [ selStudent, setSelStudent ] = useState<SelectedStudentType | null>(null);
-  const [ selDay, setSelDay ] = useState<Day|null>(null);
+  const [ selDay, setSelDay ] = useState<DayType|null>(null);
   const [ time, setTime]      = useState<TimeType|null>(null);
 
 
@@ -42,7 +42,7 @@ const SchoolProvider = ({ children }: { children: ReactNode }) => {
   //State to store the class to be shown in the modal.
   const [ classModal, setClassModal ] = useState<ClassType | null>(null);
   //Function to set the class to be shown in the modal.
-  const handleClassModal = (classModal:ClassType) => {
+  const handleClassModal = (classModal:ClassType|null) => {
 
     if(!classModal){
       setClassModal(null);
@@ -203,19 +203,19 @@ const SchoolProvider = ({ children }: { children: ReactNode }) => {
 
   //Function to filter by students name or level
   const filterStudents: SchoolContextType['filterStudents'] = 
-          ({records, inpValue}):StudentsList[]|null => {
+    ({records, inpValue}):StudentsList[]|null => {
 
-    if(inpValue.length > 1){
-      const studentsName = inpValue.toLowerCase();
+      if(inpValue?.length > 1){
+        const studentsName = inpValue.toLowerCase();
 
-      const filteredRecords = records.filter(student => { 
-        return student?.first_name?.toLowerCase().includes(studentsName) 
-               || student?.last_name?.toLowerCase().includes(studentsName)  
-               || student?.level?.name?.toLowerCase().includes(studentsName);
-      })
-      return filteredRecords.length > 0 ? filteredRecords : null;
-    }
-    return null;
+        const filteredRecords = records.filter(student => { 
+          return student?.first_name?.toLowerCase().includes(studentsName) 
+                || student?.last_name?.toLowerCase().includes(studentsName)  
+                || student?.level?.name?.toLowerCase().includes(studentsName);
+        });
+        return filteredRecords.length > 0 ? filteredRecords : null;
+      }
+      return null;
   }
 
 
