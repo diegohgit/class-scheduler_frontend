@@ -1,9 +1,6 @@
-export interface Day {
-  id    : number;
-  label : string;
-}
+import { DayType } from "./timeType";
 
-
+//This type is used to manage classes in the modal.
 export interface Class {
   id         : number;
   student_id : number;
@@ -11,13 +8,29 @@ export interface Class {
   last_name  : string;
   starts     : string;
   ends       : string;
-  color      : string;
-  days       : Day[];
+  color      ?: string;
+  days       : DayType[];
   class_notes      ?: string|null;
   class_notes_date ?: string|null;
   delete_id ?: number|null;
 }
 
-//Export utility types for create or update.
-export type CreateClassDTO = Omit<Class, "id">;
-export type UpdateClassDTO = Partial<CreateClassDTO>;
+//Create Type
+export type CreateClassType = Omit<Class, 'id'>;
+
+//Update Type (all properties are optional)
+//export type UpdateClassType = Partial<CreateClassType>;
+
+//Delete Type
+export type DeleteClassType = Pick<Class, 'id'>;
+
+//Interface used to send PUT or POST requests.
+export interface ClassPayloadType {
+  id          ?: number | null;
+  student_id  : number;
+  days_ids    : number[];
+  starts      : string;
+  ends        : string;
+  class_notes ?: string|undefined;
+  delete_id   ?: number | null;
+};
