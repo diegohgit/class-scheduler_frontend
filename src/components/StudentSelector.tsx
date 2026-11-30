@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import useSchool from "../hooks/useSchool";
 import { useStudents } from "../hooks/useStudents";
+import { StudentsList } from "../types/student";
 
 //This component is used to display and modify data.
 //When its displaying data the user can click on it
@@ -14,7 +15,7 @@ export default function StudentSelector() {
   //editInfo state is used to show the search input 
   //and show the <p> element which displays the student's name.
   const [ editInfo, setEditInfo ] = useState(!selStudent?.id);
-  const inputRef = useRef(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
 
 
@@ -44,10 +45,10 @@ export default function StudentSelector() {
 
 
 
-  const [results, setResults] = useState([]);
+  const [results, setResults] = useState<StudentsList[]|null>(null);
 
   //Function to handle student search
-  const handleSearch = (inpValue) => {
+  const handleSearch = (inpValue:string) => {
 
     //If user erases all letters
     //- Empty results state
@@ -60,21 +61,21 @@ export default function StudentSelector() {
 
     //Call filterStudents() to search for students,
     //pass "records" which contains all of the students.
-    setResults(filterStudents(records, inpValue))
+    setResults(filterStudents({records, inpValue}))
     setShowResults(true);
   }
 
 
 
   //Handle div where the search results are displayed
-  const divResultsRef = useRef(null);
+  const divResultsRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     //This will be executed when user clicks outside divResults 
-    function handleClickOutside(e){
+    function handleClickOutside(e:MouseEvent){
       //If results are being displayed or editInfo is active.
       //For more info see TimeSelector.jsx comments.
       if(divResultsRef.current 
-         && !divResultsRef.current.contains(e.target)
+         && !divResultsRef.current.contains(e.target as Node)
          && (showResults || editInfo))
       {
         /*- Hide divResults and search input.
@@ -83,8 +84,9 @@ export default function StudentSelector() {
           - If theres a student selected, deactivate editInfo state.
         */
         setShowResults(false);
-        inputRef.current.value = selStudent?.name || null;
-        
+          if (inputRef.current) {
+            inputRef.current.value = selStudent?.name ?? '';
+          }
         if(selStudent?.id) setEditInfo(false);
       }
     }
@@ -101,7 +103,7 @@ export default function StudentSelector() {
   //Handle navigation throught results using arrow keys.
   const [selIndex, setSelIndex] = useState(-1);
 
-  const handleKeyDown = (e) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if(!results?.length) return;
 
     if(e.key === 'ArrowDown'){
@@ -138,7 +140,7 @@ export default function StudentSelector() {
       - Set editInfo state to false to hide search input.
       - Set showResults state to false to hide list of results.
   */
-  const handleSelectStudent = (student) => {
+  const handleSelectStudent = (student:StudentsList) => {
 
     setSelStudent({ id   : student?.id,
                     name : student?.first_name +" "+ (student?.last_name ?? ""),
