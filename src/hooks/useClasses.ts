@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "./useApi";
-import { Class as TypeClass } from "../types/class";
+import { Class as TypeClass, ClassPayloadType, DeleteClassType } from "../types/class";
 import { StudentsList, UpdateStudentDTO } from "../types/student";
 
 
@@ -34,7 +34,9 @@ export const useClasses = () => {
 type HttpMethod = "POST"|"PUT"|"DELETE";
 
 //Async function to send chapter/section mutation requests.
-const handleRequest = async({ data, method }: { data?: TypeClass; method: HttpMethod }) => {
+const handleRequest = async({ data, method }: { 
+                      data?: ClassPayloadType|DeleteClassType;
+                      method: HttpMethod }) => {
 
   const id   = data?.id ?? null;
   const url  = id ? `api/student_classes/${id}` : `/api/student_classes`;
@@ -48,7 +50,8 @@ const handleRequest = async({ data, method }: { data?: TypeClass; method: HttpMe
                                               url,
                                               data,
                                               `Class ${action}.`);
-  const deleteId = data?.delete_id ?? null;
+
+  const deleteId = data && 'delete_id' in data ? data.delete_id : null;
 
   return {success,
           response,
