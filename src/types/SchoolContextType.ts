@@ -1,7 +1,6 @@
 import { StudentsList, SelectedStudentType } from "./student";
 import { Class as ClassType } from "./class";
-import { Day } from "./class";
-import { TimeType } from "./timeType";
+import { TimeType, DayType } from "./timeType";
 import type { Duration } from 'dayjs/plugin/duration';
 import { ChapterType, SectionType } from "./contentType";
 
@@ -13,17 +12,17 @@ export interface SchoolContextType {
   setModal         : React.Dispatch<React.SetStateAction<boolean>>;
   selStudent       : SelectedStudentType|null;
   setSelStudent    : React.Dispatch<React.SetStateAction<SelectedStudentType|null>>;
-  selDay           : Day|null;
-  setSelDay        : React.Dispatch<React.SetStateAction<Day|null>>;
-  handleSetTime    : (params: { day: Day;
+  selDay           : DayType|null;
+  setSelDay        : React.Dispatch<React.SetStateAction<DayType|null>>;
+  handleSetTime    : (params: { day: DayType;
                                 currentTime   : string;
                                 finalSpaceMin : string;
-                                matchData     : ClassType;})=> void;
+                                matchData     : ClassType|null;})=> void;
   time             : TimeType|null;
   setTime          : React.Dispatch<React.SetStateAction<TimeType|null>>;
   getDuration      : (time: { starts: string; ends: string }) => Duration;
   classLength      : string;
-  handleClassModal : (classModal:ClassType)=> void;
+  handleClassModal : (classModal:ClassType|null)=> void;
   classModal       : ClassType|null;
   setClassModal    : React.Dispatch<React.SetStateAction<ClassType|null>>;
   expanded         : boolean;
