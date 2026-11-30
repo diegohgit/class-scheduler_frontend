@@ -1,11 +1,13 @@
 import StudentSelector from "./StudentSelector";
 import TimeSelector from "./TimeSelector";
-import useSchool from "../hooks/useSchool";
+import { useSchool } from "../hooks/useSchool";
 import { toast } from "react-toastify";
 import { useClasses, useClassMutation } from "../hooks/useClasses";
 import { useEffect, useState } from "react";
 import { days } from "../data/days";
 import { useActiveHours } from "../hooks/useActiveHours";
+import { DayType, TimeType } from "../types/timeType";
+import { ClassPayloadType, DeleteClassType } from "../types/class";
 
 export default function ModalClass() {
 
@@ -13,6 +15,8 @@ export default function ModalClass() {
           selDay, setModal, handleClickModal,
           classModal, setClassModal, expanded,
           setExpanded, getFormattedDate, getDuration} = useSchool();
+
+
 
   //State to define if the delete confirmation options will be shown.
   const [ showConfirm, setShowConfirm ] = useState(false);
@@ -32,9 +36,9 @@ export default function ModalClass() {
   //Check if there's another class with same time range and same student.
   const matchFound = () => classes?.find(cls => {
                 return (
-                  cls.starts === time.starts &&
-                  cls.ends   === time.ends   &&
-                  cls.student_id === selStudent.id
+                  cls.starts === time?.starts &&
+                  cls.ends   === time?.ends   &&
+                  cls.student_id === selStudent?.id
                 );
   });
 
@@ -45,24 +49,25 @@ export default function ModalClass() {
   //time range or student of a class without losing the current classModal.
   const [blockSearch, setBlockSearch] = useState(false);
   //State used to store list of days of a class.
-  const [selectedDays, setSelectedDays] = useState([]);
+  const [selectedDays, setSelectedDays] = useState<number[]|null>([]);
   //States used to compare if the initial student or class were changed.
   const [initStudentId, setInitStudentId] = useState(selStudent?.id ?? null);
   const [ initClass, setInitClass ]       = useState(classModal ?? null);
   //State used to store the class_id that will be deleted in case of merging.
-  const [deleteClassId, setDeleteClassId] = useState(null);
+  const [deleteClassId, setDeleteClassId] = useState<number|null>(null);
 
   //Handle changes of student and time range in modalClass.
   useEffect(() => {
 
     //If time range is invalid or there's no selStudent 
     //just mark the current day and don't do anything else.
-    if(!validTime(time) || !selStudent?.id){ 
-      if(!selectedDays.length) setSelectedDays([selDay?.id]);
+    if(!validTime(time, false) || !selStudent?.id){
+
+      if(!selectedDays?.length && selDay?.id) setSelectedDays([selDay.id]);
       return;
     }
 
-    let daysSource = [];
+    let daysSource:DayType[]|null = [];
 
     const classFound = matchFound();
 
@@ -75,7 +80,7 @@ export default function ModalClass() {
         //Merge days of classFound and initClass.
         daysSource = [...(classFound.days ?? []),
                       ...(initClass?.days ?? []) ];
-        setDeleteClassId(initClass?.id);
+        if(initClass?.id) setDeleteClassId(initClass.id);
       }
       else return;//If user is changing time range using the same student,
                   //don't do anything because it would lose the current classModal.
@@ -86,10 +91,13 @@ export default function ModalClass() {
       //keep using it to change only student.
       //If there isn't neither classFound nor classModal, use the selDay.id.
       daysSource = classFound?.id ? (classFound.days ?? [])
-                                  : classModal?.id ? (classModal.days ?? []) : [{id : selDay?.id}];
+                                  : classModal?.id 
+                                    ? (classModal.days ?? []) 
+                                    : selDay ? [{id : selDay?.id, label:selDay?.label}] : [];
     }
 
-    setSelectedDays( daysSource?.map(day => day.id) );
+    setSelectedDays( daysSource?.map((day:DayType) => day.id) );
+
 
     if(classFound){
       setClassModal(classFound);
@@ -102,12 +110,17 @@ export default function ModalClass() {
 
 
   //Function used to update selectedDays state.
-  const handleDayChange = (e) => {
+  const handleDayChange = (e:React.ChangeEvent<HTMLInputElement>)  => {
     const dayId = Number(e.target.value);
     const isChecked = e.target.checked;
 
-    setSelectedDays(prev => isChecked ? [...prev, dayId]
-                                      : prev.filter(id => id !== dayId)
+    setSelectedDays((prev) => {
+      const markedDays = prev ?? [];
+
+      //If the current day checkbox isChecked, add it to the  list of checked days
+      //if the user is unchecking it, take this day out of the list of checked days.
+      return isChecked ? [...markedDays, dayId]
+                       : markedDays.filter(id => id !== dayId)}
     );
   };
 
@@ -124,7 +137,9 @@ export default function ModalClass() {
 
 
   //Validate time range.
-  const validTime = (time, notification) => {
+  const validTime = (time: TimeType|null, notification:boolean) => {
+
+    if(!time) return false;
 
     //Validate that the class doesn't last longer than 3hrs.
     if(getDuration(time).asHours() > 3 ){
@@ -146,7 +161,7 @@ export default function ModalClass() {
 
 
   //Validate data and overlapses.
-  const validation = (formData) => {
+  const validation = (formData:FormData) => {
 
     const selectedDays = formData.getAll('checked_days');
 
@@ -206,7 +221,7 @@ export default function ModalClass() {
 
 
   //Set initialClassNotes to validate if it should be send in the POST/PUT request.
-  const [initialClassNotes, setInitialClassNotes] = useState(undefined);
+  const [initialClassNotes, setInitialClassNotes] = useState<string>('');
   //State useful to handle class notes textarea value.
   const [classNotes, setClassNotes] = useState("");
   //State used to store the result of getLastEntry().
@@ -216,10 +231,10 @@ export default function ModalClass() {
   //load its class notes into the textarea and initialize initialClassNotes.
   useEffect(() => {
 
-    setClassNotes(selStudent.class_notes ?? '');
-    setInitialClassNotes(selStudent.class_notes ?? undefined);
+    setClassNotes(selStudent?.class_notes ?? '');
+    setInitialClassNotes(selStudent?.class_notes ?? '');
 
-    const notesDate = selStudent.class_notes_date ? getFormattedDate(selStudent.class_notes_date) : ''
+    const notesDate = selStudent?.class_notes_date ? getFormattedDate(selStudent.class_notes_date) : ''
     setClassNotesDate(notesDate);
 
   }, [selStudent]);
@@ -227,7 +242,7 @@ export default function ModalClass() {
 
 
   //Run classMutation.
-  const handleSubmit = (e) => {
+  const handleSubmit = (e:React.FormEvent<HTMLFormElement>) =>  {
     e.preventDefault();
 
     const formData = new FormData(e.currentTarget);
@@ -237,20 +252,25 @@ export default function ModalClass() {
     const classId = classModal?.id ?? null;
     const method  = classId ? "PUT" : "POST";
 
+    const currentNotes = (formData.get("class_notes") as string | null) ?? "";
+
     //If user didn't modified class_notes, send it as undefined.
-    const sendClassNotes = initialClassNotes !== formData.get("class_notes") 
-                           ? formData.get("class_notes") : undefined;
+    const sendClassNotes = initialClassNotes !== currentNotes 
+                           ? currentNotes : undefined;
 
     //Use the states to set the data
     //which is going to be sent in the request.
-    const data = {id          : classId,
-                  student_id  : selStudent.id,
-                  days_ids    : selectedDays,
-                  starts      : time.starts+':00',
-                  ends        : time.ends+':00',
-                  class_notes : sendClassNotes,
-                  delete_id   : deleteClassId,
-                };
+    //We can use asertion ! in selStudent!.id and selectedDays! 
+    //because validation() makes sure it does exists.
+    const data:ClassPayloadType = { 
+      id          : classId,
+      student_id  : selStudent!.id,
+      days_ids    : selectedDays!,
+      starts      : time?.starts+':00',
+      ends        : time?.ends+':00',
+      class_notes : sendClassNotes,
+      delete_id   : deleteClassId,
+    };
 
     classMutation.mutate({data, method});
   }
@@ -291,13 +311,13 @@ export default function ModalClass() {
                          className="w-10 inline-block text-center
                                     *:w-full *:block *:cursor-pointer"
                     >
-                      <label htmlFor={day.id}>{day.label.slice(0, 3)}</label>
+                      <label htmlFor={String(day.id)}>{day.label.slice(0, 3)}</label>
 
-                      <input id={day.id}
+                      <input id={String(day.id)}
                              type  = "checkbox"
                              name  = "checked_days"
                              value = {day.id}
-                             checked  = {selectedDays.includes(day.id)}
+                             checked  = {selectedDays?.includes(day.id)}
                              onChange = {handleDayChange}
                              />
                     </div>
@@ -309,14 +329,14 @@ export default function ModalClass() {
             <div className="w-5/12 flex">
               <b className="mr-2">Starts:</b>
               <TimeSelector
-                initialTime={time.starts}
+                initialTime={time?.starts}
                 auxiliary = "start"
               />
             </div>
             <div className="w-5/12 flex">
               <b className="ml-8 mr-2">Ends:</b>
               <TimeSelector
-                initialTime={time.ends}
+                initialTime={time?.ends}
                 auxiliary = "end"
               />
             </div>
@@ -385,9 +405,10 @@ export default function ModalClass() {
                           <span onClick={() => setShowConfirm(false)}
                           >No</span>
 
-                          <span onClick={() => {classMutation.mutate({data:{id: classModal.id}, 
-                                                                      method: "DELETE"});
-                                                }}
+                          <span onClick={() => {
+                              const data:DeleteClassType = {id: classModal.id};
+                              classMutation.mutate({data, method: "DELETE"});                  
+                            }}
                           >Yes</span>
                         </div>
                       </div>
