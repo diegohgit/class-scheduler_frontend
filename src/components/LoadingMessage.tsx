@@ -1,6 +1,6 @@
 import React from 'react'
 
-export default function LoadingMessage({text}) {
+export default function LoadingMessage({text}:{text:string}) {
   return (
     <div className='w-fit h-fit flex
                   bg-gray-700 z-20 rounded-xl 
