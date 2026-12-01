@@ -1,10 +1,11 @@
-import DataTable from "react-data-table-component";
+import DataTable, { type TableColumn } from "react-data-table-component";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import useSchool from "../hooks/useSchool";
 import { useStudents } from "../hooks/useStudents";
 import axiosClient from "../config/axios";
 import { toast } from "react-toastify";
+import { StudentsList } from "../types/student";
 
 
 
@@ -13,7 +14,7 @@ export default function StudentList() {
   const navigate = useNavigate();
   const { filterStudents } = useSchool();
   //State to manage the searches
-  const [ filter, setFilter ] = useState([]);
+  const [ filter, setFilter ] = useState<StudentsList[]|null>([]);
 
 
 
@@ -29,17 +30,17 @@ export default function StudentList() {
 
 
 
-  const handleSearch = (inpValue) => {
+  const handleSearch = (inpValue:string) => {
 
     //If user erases all letters, show full list again.
     if(!inpValue.length) setFilter(records);
-    else setFilter(filterStudents(records, inpValue));
+    else setFilter(filterStudents({records, inpValue}));
   }
 
 
 
   //Columns for the DataTable component
-  const columns = [
+  const columns: TableColumn<StudentsList>[]  = [
     {
       name     : "Name",
       selector : row => {//Add a lastName format because if it's null 
@@ -51,7 +52,7 @@ export default function StudentList() {
     },
     {
       name     : "Level",
-      selector : row => row.level,
+      selector : row => row.level.name,
       sortable : true,
       grow     : 1,
       center   : true,
@@ -119,8 +120,10 @@ export default function StudentList() {
         progressPending = {isLoading}
         progressComponent = {<p>Loading Students...</p>}
         columns = {columns}
-        data    = {filter?.sort((a, b) => a.first_name?.localeCompare(b.first_name)
-                                        ||a.last_name?.localeCompare(b.last_name))}
+        data    = {filter?.toSorted((a, b) => 
+                            (a.first_name ?? '').localeCompare(b.first_name ?? '')
+                          ||(a.last_name ?? '').localeCompare(b.last_name ?? '')
+                        ) ?? []}
         pagination
         paginationPerPage = {10}
         onRowClicked      = {(row, e) => {
