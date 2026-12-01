@@ -25,7 +25,7 @@ const SchoolProvider = ({ children }: { children: ReactNode }) => {
   //States to store student, day and time selected to schedule a class.
   const [ selStudent, setSelStudent ] = useState<SelectedStudentType | null>(null);
   const [ selDay, setSelDay ] = useState<DayType|null>(null);
-  const [ time, setTime]      = useState<TimeType|null>(null);
+  const [ time, setTime]      = useState<TimeType>({starts:'', ends:''});
 
 
 

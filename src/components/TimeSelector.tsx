@@ -3,7 +3,9 @@ import useSchool from "../hooks/useSchool";
 
 
 
-export default function TimeSelector({initialTime, auxiliary}) {
+export default function TimeSelector({initialTime, auxiliary}:{
+  initialTime:string, auxiliary:string
+}) {
 
   const { setTime, expanded, setExpanded } = useSchool();
 
@@ -45,21 +47,21 @@ export default function TimeSelector({initialTime, auxiliary}) {
 
   //State to manage the showing/hidding of time selector
   //when user clicks outside of it.
-  const divHrRef  = useRef(null);
-  const divMinRef = useRef(null);
+  const divHrRef  = useRef<HTMLDivElement | null>(null);;
+  const divMinRef = useRef<HTMLDivElement | null>(null);;
   useEffect(() => {
-    function handleClickOutside(event){
+    function handleClickOutside(event:MouseEvent){
       //divHrRef.current is used to validate if the current div exists.
       //This must be validated before the second condition
       //because if divHrRef.current is null the app would crush
       //when the second condition is being be read.
       //event.target is the element that was clicked, so we check if
       //the element clicked was inside or outside divHrRef
-      if(divHrRef.current && !divHrRef.current.contains(event.target)){
+      if(divHrRef.current && !divHrRef.current.contains(event.target as Node)){
         setShowHr(0);
       }
       
-      if(divMinRef.current && !divMinRef.current.contains(event.target)){
+      if(divMinRef.current && !divMinRef.current.contains(event.target as Node)){
         setShowMin(0);
       }
     }
@@ -78,7 +80,7 @@ export default function TimeSelector({initialTime, auxiliary}) {
 
 
   //Render the time selector title. Example: "Select Hour"
-  const getTittle = (title) => {
+  const getTittle = (title:string) => {
     return <div className="relative flex items-center">
               <p className="w-full text-center font-bold ">Select {title}</p>
 

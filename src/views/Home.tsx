@@ -2,7 +2,7 @@ import Class from "../components/Class";
 import ModalClass from "../components/ModalClass";
 import ModalConfiguration from "../components/ModalConfiguration";
 import Modal from 'react-modal'
-import useSchool from "../hooks/useSchool";
+import { useSchool } from "../hooks/useSchool";
 import { useEffect, useRef } from "react";
 import { days } from "../data/days";
 import { toast } from "react-toastify";
@@ -129,6 +129,14 @@ export default function Home() {
 
 
 
+/**
+ * 
+ * 
+ * Rendering Schedule
+ * 
+ * 
+ */
+
   return (
     <>
       {(isLoadingClasses || isLoadingActiveHrs)
@@ -225,7 +233,7 @@ export default function Home() {
                     isPrinting = printMatch = print = true;
 
                     const classDuration = getDuration({starts: match.starts, ends: match.ends});
-                    const totalClassMinutes = classDuration.$ms / 60000;//Convert miliseconds to minutes.
+                    const totalClassMinutes = classDuration.asMilliseconds() / 60000;//Convert miliseconds to minutes.
 
                     spaceHeight = getHeight(totalClassMinutes, null);
                     spaceEnd    = match.ends;
@@ -271,7 +279,7 @@ export default function Home() {
 
                   //Store info in a constant to send the 
                   //correspondent information to other functions.
-                  const finalSpaceMin = endSpaceMin;
+                  const finalSpaceMin = endSpaceMin ? String(endSpaceMin) : null;
                   const matchData:TypeClass|null = printMatch ? match : null;
 
                   return(

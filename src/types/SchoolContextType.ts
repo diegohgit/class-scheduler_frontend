@@ -18,8 +18,8 @@ export interface SchoolContextType {
                                 currentTime   : string;
                                 finalSpaceMin : string;
                                 matchData     : ClassType|null;})=> void;
-  time             : TimeType|null;
-  setTime          : React.Dispatch<React.SetStateAction<TimeType|null>>;
+  time             : TimeType;
+  setTime          : React.Dispatch<React.SetStateAction<TimeType>>;
   getDuration      : (time: { starts: string; ends: string }) => Duration;
   classLength      : string;
   handleClassModal : (classModal:ClassType|null)=> void;
