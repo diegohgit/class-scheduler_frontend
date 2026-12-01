@@ -16,7 +16,7 @@ export interface SchoolContextType {
   setSelDay        : React.Dispatch<React.SetStateAction<DayType|null>>;
   handleSetTime    : (params: { day: DayType;
                                 currentTime   : string;
-                                finalSpaceMin : string;
+                                finalSpaceMin : string|null;
                                 matchData     : ClassType|null;})=> void;
   time             : TimeType;
   setTime          : React.Dispatch<React.SetStateAction<TimeType>>;
