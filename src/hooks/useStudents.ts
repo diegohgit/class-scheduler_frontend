@@ -1,10 +1,14 @@
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useApi } from "./useApi";
+import { Student, StudentsList } from "../types/student";
+import { Class } from "../types/class";
+
+
 
 const { request } = useApi();
 
 //Send get request.
-const getStudents = async (id) => {
+const getStudents = async (id:number|null) => {
   const url = id ? `/api/students/${id}` : '/api/students/';
 
   const { success, response,  } = await request("GET", url);
@@ -19,7 +23,7 @@ const getStudents = async (id) => {
 export const useStudents = () => {
 
   return useQuery({ queryKey: ["students"],
-                    queryFn: () => getStudents(),
+                    queryFn: () => getStudents(null),
                     staleTime: Infinity,
                     gcTime: 1000 * 60 * 90,//1hr 30min
                     retry: false,
@@ -29,7 +33,7 @@ export const useStudents = () => {
 
 
 //Use query function to fetch a single student.
-export const useStudent = (id) => {
+export const useStudent = (id:number) => {
 
   return useQuery({ queryKey: ["student", id],
                     queryFn: () => getStudents(id),
@@ -41,8 +45,12 @@ export const useStudent = (id) => {
 
 
 
+type HttpMethod = "POST"|"PATCH"|"DELETE";
+
 //Async function to send student mutation requests.
-const handleRequest = async({data, method}) => {
+const handleRequest = async({data, method}:{
+  data:Student, method:HttpMethod
+}) => {
 
   const id = data.id ?? null;
 
@@ -68,8 +76,12 @@ const handleRequest = async({data, method}) => {
 
 
 
+interface MutationOptions {
+  onSuccess?: (success: boolean) => void;
+}
+
 //Mutation to create/update/delete students.
-export const useStudentMutation = (options = {}) => {
+export const useStudentMutation = (options?: MutationOptions) => {
 
   const queryClient = useQueryClient();
 
@@ -87,7 +99,7 @@ export const useStudentMutation = (options = {}) => {
       //****** POST ******
       if(method === "POST"){
 
-        queryClient.setQueryData(["students"], (old) => {
+        queryClient.setQueryData(["students"], (old:StudentsList[]) => {
             if (!Array.isArray(old)) return old;
 
             return [...old, resStudent].sort();
@@ -98,14 +110,14 @@ export const useStudentMutation = (options = {}) => {
 
         //Modify student local cache data.
         queryClient.setQueryData(
-          ["student", String(resStudent.id)], (old) => {
+          ["student", String(resStudent.id)], (old:Student) => {
             if(!old) return old;
 
             return resStudent;
         });
 
         //Modify student's info on its classes.
-        queryClient.setQueryData(["classes"], (old) => {
+        queryClient.setQueryData(["classes"], (old:Class) => {
           if (!Array.isArray(old)) return old;
 
           return old?.map((c) => 
@@ -120,7 +132,7 @@ export const useStudentMutation = (options = {}) => {
         });
 
         //Update list.
-        queryClient.setQueryData(["students"], (old) => {
+        queryClient.setQueryData(["students"], (old:StudentsList) => {
           if (!Array.isArray(old)) return old;
 
           return [...old].map((stu) => 
@@ -143,7 +155,7 @@ export const useStudentMutation = (options = {}) => {
       }else if(method === "DELETE"){
 
         //Remove classes that belong to the deleted student.
-        queryClient.setQueryData(["classes"], (oldClass) => {
+        queryClient.setQueryData(["classes"], (oldClass:Class[]) => {
           if (!Array.isArray(oldClass)) return oldClass;
 
           return oldClass.filter(
@@ -152,7 +164,7 @@ export const useStudentMutation = (options = {}) => {
         });
 
         //Remove student from local cache data list.
-        queryClient.setQueryData(["students"], (old) => {
+        queryClient.setQueryData(["students"], (old:StudentsList) => {
           if (!Array.isArray(old)) return old;
 
           return old.filter(
@@ -161,7 +173,7 @@ export const useStudentMutation = (options = {}) => {
         });
       }
       
-      options?.onSuccess(response?.success);
+      options?.onSuccess?.(response?.success);
     }
   });
 }
