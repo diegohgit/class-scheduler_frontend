@@ -4,6 +4,7 @@ import useSchool from "../hooks/useSchool";
 import ModalChapter from "../components/ModalChapter";
 import ModalSection from "../components/ModalSection";
 import useContent from "../hooks/useContent";
+import { ChapterType } from "../types/contentType";
 
 
 
@@ -20,18 +21,19 @@ export default function Content() {
         } = useChapters();
 
 
+
   return (
 	<>
     <h1 className="title-base">Content</h1>
 
     <div className="accordion-container">
       {chapters?.length ? (
-        chapters.map( (chapter) => (
+        chapters.map( (chapter:ChapterType) => (
           <Accordion 
             key={chapter.id} 
             mode="manage"
             chapter={chapter}
-            sections={chapter.section}/>
+            sections={chapter?.section ?? []}/>
           ))
         ) : isLoading ? (<span>Fetching chapters...</span>) 
                       : (<span>No chapters available.</span>)}
@@ -41,7 +43,7 @@ export default function Content() {
     <div className="bottom-bar">
       <button type="button"
               onClick={() => {handleModalChapter();
-                              setSelChapter([]);}}
+                              setSelChapter(null);}}
               className="button-base flex items-center 
                          justify-center bg-indigo-500 hover:bg-indigo-600"
       >
@@ -55,12 +57,15 @@ export default function Content() {
 
       <button type="button"
               onClick={() => {handleModalSection();
-                              setSelSection([]);}}
+                              setSelSection(null);}}
               className="button-base flex items-center 
                          justify-center bg-indigo-500 hover:bg-indigo-600"
       >
-        {/* "Plus" icon  */}
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={3.5} stroke="currentColor" className="size-4 mr-1">
+      {/* "Plus" icon  */}
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" 
+              strokeWidth={4}
+              stroke="currentColor" 
+              className="size-4 mr-1">
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
         </svg>
 

@@ -3,6 +3,7 @@ import useSchool from "../hooks/useSchool";
 import { useParams, useNavigate } from "react-router";
 import useContent from "../hooks/useContent";
 import { useEffect, useState, useRef } from "react";
+import { ChapterType, SectionType } from "../types/contentType";
 
 
 export default function StudentProgress() {
@@ -26,30 +27,38 @@ export default function StudentProgress() {
   const { data:studentProgress = [],
           isLoading: isLoadingProgress,
           isError:   isErrorProgress,
-        } = useStudentProgress(id);
+        } = useStudentProgress(id ?? null);
 
 
+
+
+  type StudentProgressType = {
+      section_id : number;
+      seen_date  : string;
+  }
 
   // Create a new data structure that combines all sections
   // with the student's progress.
-  const progress = chapters.sort(alphabetical).map( (chapter) => ({
+  const progress = chapters.sort(alphabetical).map( (chapter:ChapterType) => ({
     ...chapter,
-    section: chapter.section.sort(alphabetical).map( (section) => {
+    section: chapter?.section?.sort(alphabetical).map( (section:SectionType) => {
 
       const sp = studentProgress?.progress?.find(
-        (sp) => sp.section_id === section.id
+        (sp:StudentProgressType) => sp.section_id === section.id
       );
 
-      const seenDate = sp?.seen_date ?? null;
+      const seen_date = sp?.seen_date ?? null;
 
-      //Return a new section object that includes the "seenDate" property.
-      return { ...section, seenDate, };
+      //Return a new section object that includes the "seen_date" property.
+      return { ...section, seen_date, };
     }),
   }));
 
 
 
-  function StudentTitle({studentName}){
+  //Function used to display Student's name in a div
+  //when user scrolls down.
+  function StudentTitle({ studentName }: { studentName: string }){
     const titleRef = useRef(null);
     const [showFixedTitle, setShowFixedTitle] = useState(false);
 
@@ -111,12 +120,12 @@ export default function StudentProgress() {
       { isErrorProgress || isErrorChapters 
         ? (<span>Couldn't fetch progress.</span>)
         : (progress?.length > 0
-           && progress.map( (chapter) => (
+           && progress.map( (chapter:ChapterType) => (
               <Accordion 
                 key={chapter.id} 
                 mode="student"
                 chapter={chapter}
-                sections={chapter.section} />
+                sections={chapter?.section ?? []} />
               ))
           )
       }

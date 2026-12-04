@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { useApi } from "../hooks/useApi";
+import { useApi } from "./useApi";
 import useSchool from "./useSchool";
+import { ChapterType, CreateSectionType, SectionType, CreateChapterType } from "../types/contentType";
 
 
 
@@ -12,7 +13,7 @@ const useContent = () => {
 
 
   //Send get request.
-  const fetchChapters = async (id) => {
+  const fetchChapters = async (id:string|null) => {
     const url = id ? `api/students/${id}/progress`
                     : "api/chapters/";
 
@@ -37,7 +38,7 @@ const useContent = () => {
   //Fetch all chapters.
   const useChapters = () => {
     return useQuery({ queryKey:  ["chapters"],
-                      queryFn:   () => fetchChapters(),
+                      queryFn:   () => fetchChapters(null),
                       staleTime: Infinity,
                       gcTime:    1000 * 60 * 30,//30min
                       retry: false,
@@ -47,7 +48,7 @@ const useContent = () => {
 
 
   //Fetch only chapters seen by a single student.
-  const useStudentProgress = (id) => {
+  const useStudentProgress = (id:string|null) => {
     return useQuery({ queryKey:  ["studentProgress", id],
                       queryFn:   () => fetchChapters(id),
                       staleTime: Infinity,
@@ -58,14 +59,20 @@ const useContent = () => {
 
 
 
-  //Async function to send chapter/section mutation requests.
-  const handleRequest = async({table, data, method}) => {
+  type HttpMethod = "POST"|"PUT"|"DELETE";
 
-    const id   = data?.id ?? null;
+  //Async function to send chapter/section mutation requests.
+  const handleRequest = async({table, data, method}:{
+                        table:string,
+                        data:ChapterType|CreateChapterType|SectionType|CreateSectionType|{id:number},
+                        method:HttpMethod,
+  }) => {
+
+    const id   = 'id' in data ? data.id : null;
     const url  = id ? `api/${table}/${id}` : `/api/${table}`;
     let action = "";
 
-        if(method === "POST")   action = "created";
+         if(method === "POST")   action = "created";
     else if(method === "PUT")    action = "updated";
     else if(method === "DELETE") action = "deleted";
 
@@ -85,9 +92,11 @@ const useContent = () => {
   //CHAPTER'S MUTATION
 
 
-
+  interface MutationOptions {
+    onSuccess?: (success: boolean) => void;
+  }
   //Mutation to create/update/delete CHAPTERS.
-  const useChapterMutation = (options = {}) => {
+  const useChapterMutation = (options?: MutationOptions) => {
 
     const queryClient = useQueryClient();
 
@@ -99,7 +108,7 @@ const useContent = () => {
 
           const resChapter = response?.response?.data;
 
-          queryClient.setQueryData(["chapters"], (old) => {          
+          queryClient.setQueryData(["chapters"], (old:ChapterType[]|undefined) => {
             //Prevent errors when the cache doesn't contain any data yet.
             if(!old) return old;
 
@@ -109,7 +118,7 @@ const useContent = () => {
               const postChapter = resChapter?.data || [];
 
               //Add the section array so user can add new sections.
-              const formatChapter = postChapter.map((chapter) =>{
+              const formatChapter = postChapter.map((chapter:ChapterType) =>{
                                       return {...chapter, section:[]}
                                     });
 
@@ -131,7 +140,7 @@ const useContent = () => {
             return old;
           });
         }
-        options?.onSuccess(response?.success);
+        options?.onSuccess?.(response?.success);
       }
     });
   }
@@ -142,8 +151,11 @@ const useContent = () => {
 
 
 
+  interface MutationOptions {
+    onSuccess?: (success: boolean) => void;
+  }
   //Mutation to create/update/delete sections.
-  const useSectionMutation = (options = {}) => {
+  const useSectionMutation = (options?: MutationOptions) => {
 
     const queryClient = useQueryClient();
 
@@ -154,7 +166,7 @@ const useContent = () => {
         if(response?.success){
           const resSection = response?.response?.data;
 
-          queryClient.setQueryData(["chapters"], (old) => {
+          queryClient.setQueryData(["chapters"], (old:ChapterType[]) => {
             //Prevent errors when the cache doesn't contain any data yet.
             if(!old) return old;
 
@@ -169,7 +181,7 @@ const useContent = () => {
 
                     //Concatenate new section to list of sections.
                     return {...chapter,
-                            section: [ ...chapter.section, ...postSection]
+                            section: [ ...chapter.section ?? [], ...postSection]
                             .sort(alphabetical)
                           };
                   }
@@ -182,23 +194,23 @@ const useContent = () => {
                   if(oldChapter && chapter.id === oldChapter ){
 
                     return {...chapter, 
-                            section: chapter.section.filter((sec) => sec.id !== resSection.section.id)
+                            section: chapter?.section?.filter((sec) => sec.id !== resSection.section.id)
                     };
                   }
 
                   if(chapter.id === Number(resSection.section.chapter_id)){
-                    const exists = chapter.section.some(sec => sec.id === resSection.section.id);
+                    const exists = chapter?.section?.some(sec => sec.id === resSection.section.id);
 
                     //If section exists in current chapter, run a .map() to all sections
                     //when it matches the updated section, return it.
                     //If section doesn't exist, just concatenate it to the list of sections.
                     return {...chapter,
-                            section: exists ? chapter.section.map(sec => 
+                            section: exists ? chapter?.section?.map(sec => 
                                                 sec.id === resSection.section.id 
                                                   ? resSection.section
                                                   : sec)
                                               .sort(alphabetical)
-                                            : [...chapter.section, resSection.section]
+                                            : [...chapter?.section ?? [], resSection.section]
                                               .sort(alphabetical)
                     };
                   }
@@ -209,7 +221,7 @@ const useContent = () => {
                   if (chapter.id === Number(resSection.chapter_id)) {
                     //Remove section from list of sections.
                     return {...chapter,
-                            section: chapter.section.filter((sec) => sec.id !== resSection.id)
+                            section: chapter?.section?.filter((sec) => sec.id !== resSection.id)
                     }
                   }
                 }
@@ -218,7 +230,7 @@ const useContent = () => {
             })
           });
         }
-        options?.onSuccess(response?.success);
+        options?.onSuccess?.(response?.success);
       }
     });
   }
