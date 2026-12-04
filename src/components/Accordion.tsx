@@ -5,8 +5,21 @@ import { useApi } from "../hooks/useApi";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import LoadingMessage from "./LoadingMessage";
 import useContent from "../hooks/useContent";
+import { ChapterType, SectionType } from "../types/contentType";
 
-export default function Accordion({mode, chapter, sections}) {
+
+
+type ModeType = 'student'|'manage';
+
+export default function Accordion({mode, chapter, sections}:
+                                  {
+                                    mode    : ModeType;
+                                    chapter : ChapterType;
+                                    sections: SectionType[];
+                                  }
+) {
+
+
 
   const [isOpen, setIsOpen] = useState(mode === "student" ? true:false);
   const [ loadingMsg, setLoadingMsg ] = useState("");
@@ -22,13 +35,20 @@ export default function Accordion({mode, chapter, sections}) {
 
   const { request } = useApi();
 
+  type SendProgressType = { 'student_id' : number;
+                            'section_id' : number;};
   //Async function to send requests to mark a section as seen.
-  const handleRequest = async ({markData, method}) => {
+  const handleRequest = async ({markData, method}:
+                                {
+                                  markData: SendProgressType;
+                                  method : boolean
+                                }
+  ) => {
 
     const url = method ? `api/students/${id}/progress`
-                          : `api/students/${id}/progress/${markData.section_id}`;
-    const method_send  = method ? "POST" : "DELETE";
-    const message      = method ? "Section marked as seen." : "Section marked as not seen.";
+                       : `api/students/${id}/progress/${markData.section_id}`;
+    const method_send = method ? "POST" : "DELETE";
+    const message     = method ? "Section marked as seen." : "Section marked as not seen.";
 
     const { success } = await request(method_send,
                                       url,
@@ -43,7 +63,10 @@ export default function Accordion({mode, chapter, sections}) {
   const queryClient = useQueryClient();
 
   const markMutation = useMutation({
-    mutationFn: ({markData, method}) => handleRequest({markData, method}),
+    mutationFn: ({markData, method}:{
+                    markData : SendProgressType;
+                    method   : boolean;
+                }) => handleRequest({markData, method}),
     onSuccess: async (success) => {
 
       if(success){
@@ -55,11 +78,13 @@ export default function Accordion({mode, chapter, sections}) {
 
 
   //Validate data and run markMutation.
-  const handleSubmit = (section_id, method) => {
+  const handleSubmit = (section_id:number, method:boolean) => {
 
     if(mode === "student" && id && section_id){
 
-      const markData = { "student_id" : Number(id), "section_id" : Number(section_id)};
+      const markData = {"student_id" : Number(id),
+                        "section_id" : Number(section_id)};
+
       markMutation.mutate({markData, method});
     }
   }
@@ -67,14 +92,14 @@ export default function Accordion({mode, chapter, sections}) {
 
 
   const [ confirmSectionDelete, setConfirmSectionDelete ] = useState(false);
-  const [activeSection, setActiveSection] = useState(null);
-  const bubbleRef = useRef(null);
+  const [activeSection, setActiveSection] = useState<number|null>(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
 
   //Hide bubble dialog when user clicks outside of it.
   useEffect(() => {
-    function handleClickOutside(event){
+    function handleClickOutside(event:MouseEvent){
       
-      if(bubbleRef.current && !bubbleRef.current.contains(event.target)){
+      if(bubbleRef.current && !bubbleRef.current.contains(event.target as Node)){
         setActiveSection(null);
         setConfirmSectionDelete(false);
       }
@@ -93,13 +118,13 @@ export default function Accordion({mode, chapter, sections}) {
 
 
   const [ confirmChapterDelete, setConfirmChapterDelete ] = useState(false);
-  const [ activeChapter, setActiveChapter ] = useState(null); 
-  const confDeleteChapterRef = useRef(null);
+  const [ activeChapter, setActiveChapter ] = useState<number|null>(null); 
+  const confDeleteChapterRef = useRef<HTMLDivElement>(null);
   //Hide confirm delete options when user clicks outside of it.
   useEffect(() => {
-    function handleClickOutside(event){
+    function handleClickOutside(event:MouseEvent){
       
-      if(confDeleteChapterRef.current && !confDeleteChapterRef.current.contains(event.target)){
+      if(confDeleteChapterRef.current && !confDeleteChapterRef.current.contains(event.target as Node)){
         setIsOpen(false);
         setActiveChapter(null)
         setConfirmChapterDelete(false);
@@ -122,9 +147,9 @@ export default function Accordion({mode, chapter, sections}) {
   //Mutation to delete chapters.
   const chapterMutation = useChapterMutation();
 
-  const setChapterMutation = (chapter_id) => {
+  const setChapterMutation = (chapter_id:number) => {
 
-    const data = { "id" : chapter_id, };
+    const data:{id:number} = { id : chapter_id, };
 
     chapterMutation.mutate({"table" : "chapters",
                             data,
@@ -136,7 +161,7 @@ export default function Accordion({mode, chapter, sections}) {
   //Mutation to delete sections.
   const sectionMutation = useSectionMutation();
 
-  const setSectionMutation = (section_id) => {
+  const setSectionMutation = (section_id:number) => {
 
     const data = { "id" : section_id, };
 
@@ -148,7 +173,7 @@ export default function Accordion({mode, chapter, sections}) {
 
 
   //Get seen label with the formatted date.
-  const getSeenLabel = (date) => {
+  const getSeenLabel = (date:string) => {
     const formattedDate = getFormattedDate(date);
 
     const label = formattedDate.includes("/") ? `Seen on ${formattedDate}` 
@@ -241,7 +266,7 @@ export default function Accordion({mode, chapter, sections}) {
             >
               {/* CHECKED ICON */}
               {mode === "student" && (
-                section.seenDate !== null ? (
+                section.seen_date !== null ? (
 
                   <svg  xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="white" 
                         className="ml-2 size-5.5 min-w-5.5 rounded-full bg-green-400 ">
@@ -254,10 +279,10 @@ export default function Accordion({mode, chapter, sections}) {
               <span className="px-2">{section.name}</span>
 
               {/* SEEN DATE */}
-              {mode === "student" && section.seenDate && (
+              {mode === "student" && section.seen_date && (
                 <span className="ml-auto text-sm italic
                                 text-gray-600"
-                >{getSeenLabel(section.seenDate)}</span>
+                >{getSeenLabel(section.seen_date)}</span>
                 )
               }
             </div>
@@ -286,7 +311,7 @@ export default function Accordion({mode, chapter, sections}) {
                   />
 
                   {/* MARK AS SEEN OPTION*/}
-                  {mode === "student" && (section.seenDate === null ?
+                  {mode === "student" && (section.seen_date === null ?
                     ( <div className="flex justify-center items-center
                                       p-2 hover:cursor-pointer"
                            onClick={() => {handleSubmit(section.id, true)
@@ -327,7 +352,9 @@ export default function Accordion({mode, chapter, sections}) {
                                       *:p-2 *:hover:underline
                                       *:text-sm *:hover:cursor-pointer"
                       >
-                        <span onClick={() => {handleModalSection();
+                        <span onClick={() => {
+                                            
+                                              handleModalSection();
                                               setActiveSection(null);
                                               setSelSection(section);
                                             }}
