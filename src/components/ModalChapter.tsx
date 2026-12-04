@@ -1,6 +1,7 @@
 import useSchool from "../hooks/useSchool";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, FormEvent } from "react";
 import useContent from "../hooks/useContent";
+import { ChapterType, CreateChapterType } from "../types/contentType";
 
 
 
@@ -11,7 +12,7 @@ export default function ModalChapter() {
 
   const { useChapterMutation } = useContent();
 
-  const inputRef = useRef(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   //Manage Name input's behavior.
   useEffect(() => {
@@ -26,7 +27,7 @@ export default function ModalChapter() {
   const chapterMutation = useChapterMutation({
     onSuccess: () => {
       handleModalChapter();
-      setSelChapter([]);
+      setSelChapter(null);
     }
   })
 
@@ -36,29 +37,36 @@ export default function ModalChapter() {
   const [ validName, setValidName ] = useState(1);
 
   //Validate data and run mutation.
-  const handleSubmit = (e) => {
+  const handleSubmit = (e:FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const formData = new FormData(e.currentTarget);
-    const name     = formData.get('name');
+    const name     = String(formData.get('name'));
 
     if(validString(name)) {
       setValidName(1);
 
-      const id     = selChapter?.id ?? null;
-      const method = id ? "PUT" : "POST";
+      const id = selChapter?.id ?? null;
 
-      //If method === "POST"
-      //apply a split to separate each chapter in an array
-      //so we can do a multi-insert.
-      const chapters = method === "POST"  ? name.split('***')//Remove empty spaces.
-                                                .map(chapter => chapter.trim())
-                                                .filter(chapter => chapter.length > 0)
-                                          : name;
+      if(id){
+        const data:ChapterType = { id, name,};
 
-      const data = { id, "name" : chapters,};
+        chapterMutation.mutate({table: "chapters", data, method:'PUT'});
+      }else{
 
-      chapterMutation.mutate({"table": "chapters", data, method});
+        //If method === "POST"
+        //apply a split to separate each chapter in an array
+        //so we can do a multi-insert.
+        const chaptersArray = name.split('***')
+                                  .map(chapter => chapter.trim())//Remove empty spaces.
+                                  .filter(chapter => chapter.length > 0);
+
+        const data:CreateChapterType = {name : chaptersArray};
+
+
+        chapterMutation.mutate({table: "chapters", data, method:'POST'});
+      }
+
     }else setValidName(0);
   }
 
@@ -74,7 +82,7 @@ export default function ModalChapter() {
         <div className="flex justify-end">
           <button className="hover:cursor-pointer"
                   onClick={() => {handleModalChapter(); 
-                                  setSelChapter([]);}}>
+                                  setSelChapter(null);}}>
             {/* "Close" icon  */}
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"
               className="w-8 h-8">
@@ -95,7 +103,7 @@ export default function ModalChapter() {
           <textarea ref={inputRef}
                  name="name"
                  id="name"
-                 defaultValue={selChapter?.name ?? null}
+                 defaultValue={selChapter?.name}
                  className={`${validName ? '' : 'border-2! border-red-500! focus:border-0!' } 
                             textarea-base resize-none`}
           ></textarea>
