@@ -66,9 +66,6 @@ const router = createBrowserRouter([
     //This basename is to use this project as a subdirectory
     //example.com/class-scheduler
     basename: basename,
-    future: {
-      v7_startTransition: true,
-    },
   }
 )
 
