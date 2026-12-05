@@ -3,7 +3,7 @@ import TimeSelector from "./TimeSelector";
 import { useActiveHours, useActiveHrsMutation } from "../hooks/useActiveHours";
 import { useClasses } from "../hooks/useClasses";
 import { toast } from "react-toastify";
-
+import { FormEvent } from "react";
 
 export default function ModalConfiguration() {
 
@@ -59,7 +59,7 @@ export default function ModalConfiguration() {
     },
   });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = (e:FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if(validateActiveHrs()){

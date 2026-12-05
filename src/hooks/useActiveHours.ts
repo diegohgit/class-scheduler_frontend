@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { useApi } from "../hooks/useApi";
+import { useApi } from "./useApi";
 
 
 const { request } = useApi();
@@ -25,8 +25,12 @@ export const useActiveHours = () => {
 
 
 
+type ActiveHoursType = {
+  from  : string;
+  until : string;
+}
 //Async function to send active_hours mutation requests.
-const handleMyRequest = async(data) => {
+const handleMyRequest = async(data:ActiveHoursType) => {
 
   const { success, response } = await request('PUT',
                                               'api/active_hours/1',
@@ -36,9 +40,11 @@ const handleMyRequest = async(data) => {
 }
 
 
-
+interface MutationOptions {
+  onSuccess?: (success: boolean) => void;
+}
 //Mutation to create/update/delete students.
-export const useActiveHrsMutation = (options = {}) => {
+export const useActiveHrsMutation = (options?: MutationOptions) => {
 
   const queryClient = useQueryClient();
 
@@ -50,7 +56,7 @@ export const useActiveHrsMutation = (options = {}) => {
         const resActiveHrs = response?.response?.data;
 
         //Modify local caché data for active_hours
-        queryClient.setQueryData(['active_hours'], (old) => {
+        queryClient.setQueryData(['active_hours'], (old:ActiveHoursType) => {
           if(!old) return old;
 
           return {...old,
@@ -60,7 +66,7 @@ export const useActiveHrsMutation = (options = {}) => {
         });
       }
 
-      options?.onSuccess(response?.success);
+      options?.onSuccess?.(response?.success);
     }
   });
 }
