@@ -33,14 +33,14 @@ export default function Sidebar() {
 
 
   const [activeBubble, setActiveBubble] = useState(false);
-  const bubbleRef = useRef(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
 
   //Hide bubble dialog when user clicks outside of it.
   useEffect(() => {
 
-    function handleClickOutside(event){
+    function handleClickOutside(event:MouseEvent){
       
-      if(bubbleRef.current && !bubbleRef.current.contains(event.target)){
+      if(bubbleRef.current && !bubbleRef.current.contains(event.target as Node)){
         setActiveBubble(false);
       }
     }
