@@ -6,7 +6,7 @@
 
 <h1>Class Scheduler - Frontend</h1>
 
-A frontend project built with React, Vite, and TypeScript to manage students, class schedules, and students' progress.
+A frontend project built with <b>React</b> and <b>TypeScript</b> to manage students, class schedules, and students' progress.
 
 This project is part of Class Scheduler, a web application designed to help teachers organize their students and manage their weekly classes.
 
@@ -29,7 +29,7 @@ Some features Class Scheduler includes:
 
 
 
-<h2>React Features</h2>
+<h2>Technical Features</h2>
 
 Some features included in this React project:
 - React Router for client-side navigation.
