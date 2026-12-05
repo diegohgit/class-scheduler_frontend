@@ -1,10 +1,15 @@
 import { toast } from "react-toastify";
 import axiosClient from "../config/axios";
+import axios, { AxiosError } from "axios";
 
 export const useApi = () => {
 
-  const request = async (method, url, data, msg) =>{
-
+  const request = async <T = undefined>( 
+                          method :string,
+                          url    : string,
+                          data  ?: T ,
+                          msg    : string|null=null) =>
+  {
     let success  = false;
     let message  = "An error has occurred.";
     let response = null;
@@ -29,13 +34,17 @@ export const useApi = () => {
         if(Array.isArray(data) || typeof data === "object") success = true;
       }
 
-    } catch (error){
-      console.log(error)
+    } catch (error) {
 
-      message = error.response?.status === 422 || 401 ? error.response.data.message
-                                                      : "Something went wrong.";
+      if (axios.isAxiosError(error)) {
+        console.log(error);
+
+        message = error.response?.status === 422 || error.response?.status === 401
+                  ? error.response?.data?.message
+                  : "Something went wrong.";
+      }
+
       throw error;
-
     } finally{
 
       if(success && msg) toast.success(msg)
@@ -45,4 +54,4 @@ export const useApi = () => {
     return { success, message, response };
   }
   return { request };
-} 
+}
