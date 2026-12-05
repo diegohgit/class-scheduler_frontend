@@ -27,9 +27,10 @@ export const useUser = () => {
 
 
 
+type RequestType = { email: string, password: string}
 //Async function to get csrf-cookie
 //and send user credentials.
-const handleRequest = async({data}) => {
+const handleRequest = async(data: RequestType) => {
 
   await axiosClient({method: "GET", url: '/sanctum/csrf-cookie', });
 
@@ -42,8 +43,12 @@ const handleRequest = async({data}) => {
 
 
 
+interface MutationOptions {
+  onSuccess?: (success: boolean) => void;
+}
+
 //Login mutation used to send user credentials.
-export const useLoginMutation = (options = {}) => {
+export const useLoginMutation = (options?: MutationOptions) => {
 
   const queryClient = useQueryClient();
 
@@ -54,11 +59,11 @@ export const useLoginMutation = (options = {}) => {
 
           //Add user information to 'user' queryData.
           queryClient.setQueryData(
-             ['user', response?.response?.data],
+             ['user'], response?.response?.data,
           );
         }
 
-      options?.onSuccess(response?.success);
+      options?.onSuccess?.(response?.success);
     },
   });
 }
@@ -79,8 +84,11 @@ export const handleLogout = async () => {
 
 
 
+interface MutationOptions {
+  onSuccess?: (success: boolean) => void;
+}
 //Logout mutation.
-export const useLogoutMutation = (options = {}) => {
+export const useLogoutMutation = (options?: MutationOptions) => {
 
   const queryClient = useQueryClient();
 
@@ -89,12 +97,12 @@ export const useLogoutMutation = (options = {}) => {
       onSuccess: (success) => {
 
         if(success){
-          queryClient.removeQueries(
-             ['user'],
-          );
+          queryClient.removeQueries({
+            queryKey: ['user'],
+          });
         }
 
-      options?.onSuccess(success);
+      options?.onSuccess?.(success);
     },
   });
 }
