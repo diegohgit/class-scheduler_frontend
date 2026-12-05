@@ -1,7 +1,7 @@
 import { toast } from "react-toastify";
 import { useApi } from "../hooks/useApi";
 import axiosClient from "../config/axios";
-import { useState } from "react";
+import { useState, FormEvent } from "react";
 import { Link } from "react-router-dom"; 
 import useSchool from "../hooks/useSchool";
 
@@ -15,8 +15,14 @@ export default function ForgotPassword() {
 
   const { request } = useApi();
 
+
+
+  type RequestDataType = {
+    email: string;
+  };
+
   //Async function used to send POST forgot-password request.
-  const handleRequest = async({data}) => {
+  const handleRequest = async ({ data }: { data: RequestDataType }) => {
     const message = "If an account exists for that email address, a password reset link has been sent.";
 
     const { success, response } = await request('POST',
@@ -30,7 +36,7 @@ export default function ForgotPassword() {
 
 
   //Submit function.
-  const handleSubmit = async(e) => {
+  const handleSubmit = async(e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if(!isProduction){
@@ -41,7 +47,7 @@ export default function ForgotPassword() {
     setIsLoading(true);
   
     const formData = new FormData(e.currentTarget);
-    const email    = formData.get('email');
+    const email    = String(formData.get('email'));
 
     //Validate email structure.
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -55,11 +61,7 @@ export default function ForgotPassword() {
 
     await axiosClient({method: "GET",  url: '/sanctum/csrf-cookie', });
 
-    const { success } =  handleRequest({data:{email}});
-
-    if(success){
-      //
-    }
+    handleRequest({data:{email}});
   }
 
 

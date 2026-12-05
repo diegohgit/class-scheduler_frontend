@@ -1,6 +1,6 @@
 import { toast } from "react-toastify";
 import { useApi } from "../hooks/useApi";
-import { useState } from "react";
+import { useState, FormEvent } from "react";
 import { useNavigate } from "react-router";
 import axiosClient from "../config/axios";
 
@@ -12,8 +12,18 @@ export default function ResetPassword() {
 
   const { request } = useApi();
 
+
+
+
+  type RequestDataType = {
+    token    : string;
+    email    : string;
+    password : string;
+    password_confirmation : string;
+  }
+
   //Async function to send POST reset-password request.
-  const handleRequest = async({data}) => {
+  const handleRequest = async({data}:{data:RequestDataType}) => {
 
     //Get csrf-cookie.
     try { await axiosClient.get('/sanctum/csrf-cookie'); }
@@ -37,8 +47,23 @@ export default function ResetPassword() {
 
 
 
+  type ValidationType = {
+    token    : string,
+    email    : string,
+    password : string,
+    password_confirmation : string
+  }
+
   //Validate password and password_confirmation fields.
-  const validation = (password, password_confirmation) => {
+  const validation = ({data}:{data:ValidationType}) => 
+  {
+    const {email, token, password, password_confirmation} = data
+
+    if(!email || !token){
+      toast.error("Something went wrong: missing data.");
+      return false;
+    }
+
     if(password != password_confirmation){
       toast.error("Your password confirmation doesn't match.");
       return false;
@@ -71,24 +96,25 @@ export default function ResetPassword() {
   const params = new URLSearchParams(window.location.search);
 
   //Submit function.
-  const handleSubmit = async(e) => {
+  const handleSubmit = async(e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
 
-    const token = params.get('token');
-    const email = params.get('email');
+    const token = params.get('token') ?? '';
+    const email = params.get('email') ?? '';
 
     const formData = new FormData(e.currentTarget);
-    const password = formData.get('password');
-    const password_confirmation = formData.get('password_confirmation');
+    const password = String(formData.get('password'));
+    const password_confirmation = String(formData.get('password_confirmation'));
 
-    if(validation(password, password_confirmation))
+    const data = {token,
+                  password,
+                  password_confirmation,
+                  email,
+                };
+
+    if(validation({data}))
     {
-      const data = {token,
-                    password,
-                    password_confirmation,
-                    email,};
-
       const {success, message} = await handleRequest({data});
 
       if(success){
