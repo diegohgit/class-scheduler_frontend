@@ -364,8 +364,8 @@ export default function ModalClass() {
 
             <div className={`overflow-hidden transition-all duration-300
                             ${expanded ? "max-h-96 opacity-100" : "max-h-0 opacity"}`}>
-              <textarea className=" textarea-base resize-none h-15!
-                                    mb-1! w-11/12! mx-auto
+              <textarea className=" textarea-base w-84! h-15!
+                                    resize-none mb-1! mx-auto
                                     block"
                         name = "class_notes"
                         value = {classNotes ?? undefined}
