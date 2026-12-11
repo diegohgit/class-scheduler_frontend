@@ -13,7 +13,8 @@ export default function EditStudent() {
   const { data: student,
           isError,
           error
-        } = useStudent(id);
+        } = useStudent(Number(id));
+
 
 
   //Redirect if user tries to get a student who doesn't exist.
@@ -48,9 +49,9 @@ export default function EditStudent() {
       <StudentForm 
         mode = "edit"
         initialValues = {student}
-        onSubmit={(student, method) => studentMutation.mutateAsync({
+        onSubmit={(student) => studentMutation.mutateAsync({
                                 data: student,
-                                method
+                                method: 'PATCH'
                               })
                   }
         isPending = {studentMutation.isPending}

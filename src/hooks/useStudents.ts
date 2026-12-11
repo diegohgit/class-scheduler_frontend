@@ -110,7 +110,7 @@ export const useStudentMutation = (options?: MutationOptions) => {
 
         //Modify student local cache data.
         queryClient.setQueryData(
-          ["student", String(resStudent.id)], (old:Student) => {
+          ["student", resStudent.id], (old:Student) => {
             if(!old) return old;
 
             return resStudent;
