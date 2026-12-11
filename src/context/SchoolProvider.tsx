@@ -1,10 +1,11 @@
-import { createContext, useState, useEffect, ReactNode } from "react"
+import { createContext, useState, useEffect, 
+          ReactNode, } from "react"
 import { useBlocker } from "react-router-dom";
 import dayjs from "dayjs";
 import duration from "dayjs/plugin/duration";
 import { Class as ClassType } from "../types/class";
 import { SchoolContextType } from "../types/SchoolContextType";
-import { Student, SelectedStudentType, StudentsList } from "../types/student";
+import { SelectedStudentType, StudentsList } from "../types/student";
 import { TimeType, DayType } from "../types/timeType";
 import { ChapterType } from "../types/contentType";
 import { SectionType } from "../types/contentType";
@@ -151,12 +152,6 @@ const SchoolProvider = ({ children }: { children: ReactNode }) => {
 
 
 
-  //State to define if its allowed to navigate
-  //after creating or updating a student.
-  const [shouldNavigate, setShouldNavigate] = useState(false)
-
-
-
   //Custom hook to warn user of unsaved changes 
   //when trying to navigate to a different route.
   const useChangesProtection = (isDirty:boolean) => {
@@ -167,19 +162,12 @@ const SchoolProvider = ({ children }: { children: ReactNode }) => {
     useEffect(() => {
       if(blocker.state !== "blocked") return;
 
-      //Validate shouldNavigate so we don't have to wait until isDirty comes false.
-      if(shouldNavigate === false){
-        const confirm = window.confirm(  
-                          "You have unsaved changes. Are you sure you want to leave this page?");
+      const confirm = window.confirm(
+        'You have unsaved changes. Are you sure you want to leave this page?'
+      )
 
-        confirm ? blocker.proceed() : blocker.reset();
-
-      }else{
-        blocker.proceed();
-        setShouldNavigate(false);
-      }
-
-    }, [blocker, shouldNavigate]);
+      confirm ? blocker.proceed() : blocker.reset();
+    }, [blocker.state]);
 
     // Warn user of unsaved changes when trying to close the tab or browser
     //it also works when trying to refresh the page
@@ -321,7 +309,6 @@ const SchoolProvider = ({ children }: { children: ReactNode }) => {
         handleModalSection,
         selSection, setSelSection,
         validDate, setValidDate,
-        shouldNavigate, setShouldNavigate,
         getFormattedDate,
       }}
 

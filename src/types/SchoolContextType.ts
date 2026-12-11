@@ -48,7 +48,5 @@ export interface SchoolContextType {
   setSelSection      : React.Dispatch<React.SetStateAction<SectionType|null>>;
   validDate          : boolean;
   setValidDate       : React.Dispatch<React.SetStateAction<boolean>>;
-  shouldNavigate     : boolean;
-   setShouldNavigate : React.Dispatch<React.SetStateAction<boolean>>;
   getFormattedDate   : (date: string) => string;
 }

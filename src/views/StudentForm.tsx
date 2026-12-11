@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Controller, useForm } from "react-hook-form";
 import useSchool from "../hooks/useSchool";
-import { Student } from "../types/Student";
+import { Student } from "../types/student";
 import { toast } from "react-toastify";
 import { useApi } from "../hooks/useApi";
 import { useQuery } from "@tanstack/react-query";
@@ -76,8 +76,7 @@ export default function StudentForm({ initialValues, mode, onSubmit, isPending }
 
 
 
-  const { useChangesProtection, setShouldNavigate, validDate,
-          getFormattedDate } = useSchool();
+  const { useChangesProtection, validDate, getFormattedDate } = useSchool();
 
   //Handle form changes
   useChangesProtection(isDirty);
@@ -171,6 +170,10 @@ export default function StudentForm({ initialValues, mode, onSubmit, isPending }
 
 
 
+  //State to define if its allowed to navigate
+  //after creating or updating a student.
+  const [shouldNavigate, setShouldNavigate] = useState(false)
+
   //Submit handler
   const submit = async (data:Student | null, method: string) => {
 
@@ -186,10 +189,20 @@ export default function StudentForm({ initialValues, mode, onSubmit, isPending }
     if(success){
       //reset() will switch isDirty to "false" so we can navigate().
       //navigate() can't be used here because isDirty isn't updated yet.
-      reset();
+      reset(data ?? undefined);
       setShouldNavigate(true);
     }
   }
+
+
+
+  //Navigate when shouldNavigate is true.
+  useEffect(() => {
+    if (shouldNavigate && !isDirty) {
+      setShouldNavigate(false);
+      navigate("/students");
+    }
+  }, [shouldNavigate, isDirty, navigate]);
 
 
 
